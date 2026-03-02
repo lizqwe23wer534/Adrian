@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Para ti ❤️</title>
+  <style>
+    :root {
+      --bg1: #0b0b16;
+      --bg2: #130b2b;
+      --pink: #ff4d8d;
+      --hot: #ffcf4d;
+      --text: #fff;
+      --glass: rgba(255,255,255,0.07);
+      --glassBorder: rgba(255,255,255,0.12);
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; overflow: hidden; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial; }
+    body {
+      background: radial-gradient(1200px 800px at 50% 35%, #2a145a 0%, var(--bg2) 45%, var(--bg1) 100%);
+      color: var(--text);
+    }
+
+    canvas#fx {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+    }
+
+    /* Fondo de palabras ADRIAN */
+    .names {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      overflow: hidden;
+    }
+    .nameFloat {
+      position: absolute;
+      font-weight: 900;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.10);
+      opacity: 0.10;
+      filter: blur(0.2px) drop-shadow(0 12px 18px rgba(255, 77, 141, 0.08));
+      mix-blend-mode: screen;
+      user-select: none;
+      animation: driftUp linear infinite;
+      transform: translateY(0);
+      white-space: nowrap;
+    }
+    @keyframes driftUp {
+      from { transform: translateY(0) rotate(-2deg); }
+      to   { transform: translateY(-140vh) rotate(2deg); }
+    }
+
+    /* Corazones flotando */
+    .hearts {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      overflow: hidden;
+    }
+    .heart {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      transform: rotate(45deg);
+      opacity: 0.9;
+      filter: drop-shadow(0 8px 10px rgba(255, 77, 141, 0.25));
+      animation: floatUp linear infinite;
+    }
+    .heart::before, .heart::after {
+      content: "";
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--pink);
+    }
+    .heart::before { left: -9px; top: 0; }
+    .heart::after  { left: 0; top: -9px; }
+    .heart { background: var(--pink); border-radius: 3px; }
+    @keyframes floatUp {
+      from { transform: translateY(0) rotate(45deg) scale(1); }
+      to   { transform: translateY(-120vh) rotate(45deg) scale(1.2); }
+    }
+
+    /* Tarjeta central */
+    .card {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: min(760px, calc(100vw - 36px));
+      padding: 22px 22px 18px;
+      border-radius: 22px;
+      background: var(--glass);
+      border: 1px solid var(--glassBorder);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 18px 60px rgba(0,0,0,0.35);
+      z-index: 3;
+      text-align: center;
+    }
+    h1 { margin: 0 0 8px; font-size: clamp(24px, 4vw, 40px); letter-spacing: 0.5px; }
+    .sub { margin: 0 0 14px; font-size: clamp(14px, 2vw, 18px); opacity: 0.92; line-height: 1.35; }
+    .msg {
+      margin: 0 auto 14px;
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: rgba(0,0,0,0.18);
+      border: 1px solid rgba(255,255,255,0.10);
+      font-size: clamp(14px, 2.2vw, 18px);
+      line-height: 1.45;
+      max-width: 62ch;
+      white-space: pre-wrap;
+    }
+
+    .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
+    button {
+      appearance: none;
+      border: 0;
+      padding: 10px 14px;
+      border-radius: 14px;
+      cursor: pointer;
+      font-weight: 750;
+      color: #1b0b1b;
+      background: linear-gradient(135deg, #ff4d8d, #ffd36a);
+      box-shadow: 0 12px 28px rgba(255, 77, 141, 0.18);
+      transition: transform .08s ease, filter .2s ease;
+    }
+    button:hover { filter: brightness(1.03); }
+    button:active { transform: scale(0.98); }
+    .hint { margin: 10px 0 0; font-size: 12px; opacity: 0.75; }
+    .tiny { display: block; margin-top: 6px; font-size: 12px; opacity: 0.75; }
+
+    /* Modal carta secreta */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      z-index: 20;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .overlay.show { display: flex; }
+    .modal {
+      width: min(760px, 96vw);
+      border-radius: 22px;
+      background: rgba(20, 10, 35, 0.78);
+      border: 1px solid rgba(255,255,255,0.16);
+      backdrop-filter: blur(14px);
+      box-shadow: 0 20px 70px rgba(0,0,0,0.45);
+      overflow: hidden;
+    }
+    .modalHead {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+    }
+    .modalTitle { font-weight: 800; letter-spacing: 0.4px; }
+    .xbtn {
+      background: rgba(255,255,255,0.10);
+      color: white;
+      border: 1px solid rgba(255,255,255,0.14);
+      padding: 8px 10px;
+      border-radius: 12px;
+      box-shadow: none;
+      cursor: pointer;
+    }
+    .modalBody { padding: 16px; text-align: left; }
+    .letter {
+      padding: 14px 14px;
+      border-radius: 16px;
+      background: rgba(0,0,0,0.22);
+      border: 1px solid rgba(255,255,255,0.10);
+      line-height: 1.55;
+      font-size: 16px;
+      white-space: pre-wrap;
+      min-height: 190px;
+    }
+    .cursor {
+      display: inline-block;
+      width: 8px;
+      height: 18px;
+      background: rgba(255,255,255,0.75);
+      margin-left: 4px;
+      transform: translateY(3px);
+      animation: blink 0.9s infinite;
+    }
+    @keyframes blink { 0%,49% {opacity:1} 50%,100% {opacity:0} }
+
+    /* Pantalla para habilitar sonido (NO es botón de música; es “toca para empezar”) */
+    .soundGate {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(0,0,0,0.35);
+      backdrop-filter: blur(8px);
+    }
+    .soundCard {
+      width: min(680px, 92vw);
+      border-radius: 22px;
+      padding: 18px 18px 16px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.14);
+      box-shadow: 0 18px 70px rgba(0,0,0,0.45);
+      text-align: center;
+    }
+    .soundTitle {
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      font-size: clamp(18px, 3vw, 26px);
+      margin: 0 0 8px;
+    }
+    .soundText {
+      margin: 0;
+      opacity: 0.9;
+      line-height: 1.4;
+      font-size: 14px;
+    }
+    .tapHint {
+      display: inline-block;
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(255,77,141,0.9), rgba(255,211,106,0.9));
+      color: #1b0b1b;
+      font-weight: 850;
+      box-shadow: 0 12px 28px rgba(255, 77, 141, 0.18);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="fx"></canvas>
+  <div class="names" id="names"></div>
+  <div class="hearts" id="hearts"></div>
+
+  <div class="card" id="mainCard">
+    <h1>Para ti, mi amor ❤️</h1>
+    <p class="sub">Un detalle hecho con amor ✨</p>
+
+    <div class="msg" id="message">
+ADRIAN, tú eres mi casualidad favorita.
+Gracias por llegar a mi vida y quedarte.
+Te quiero. ❤️
+    </div>
+
+    <div class="row">
+      <button id="boomBtn">🎆 Explosión</button>
+      <button id="letterBtn">💌 Carta secreta</button>
+      <button id="magicBtn">🌙 Modo mágico</button>
+    </div>
+
+    <p class="hint">Tip: haz clic en cualquier parte para lanzar fuegos artificiales.</p>
+    <span class="tiny">DE: LIZETH ❤️</span>
+  </div>
+
+  <!-- Modal de carta -->
+  <div class="overlay" id="overlay">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modalHead">
+        <div class="modalTitle">💌 Carta para ADRIAN</div>
+        <button class="xbtn" id="closeBtn">Cerrar ✕</button>
+      </div>
+      <div class="modalBody">
+        <div class="letter" id="letter"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pantalla inicial (para permitir sonido). No es botón de música; es “toca para empezar”. -->
+  <div class="soundGate" id="soundGate">
+    <div class="soundCard">
+      <div class="soundTitle">Para ADRIAN ❤️</div>
+      <p class="soundText">
+        Para que la música suene, el navegador necesita un toque.
+        <br/>Toca en cualquier parte y empieza la magia ✨
+      </p>
+      <div class="tapHint">Toca para comenzar</div>
+    </div>
+  </div>
+
+  <!-- AUDIO: pon musica.mp3 en la misma carpeta -->
+  <audio id="bgMusic" src="no hay nadie mas .mpeg" autoplay loop muted preload="auto"></audio>
+
+  <script>
+    // ================== Música (autoplay permitido SOLO muted; luego se activa con el primer toque) ==================
+    const bgMusic = document.getElementById("bgMusic");
+    const soundGate = document.getElementById("soundGate");
+    let soundEnabled = false;
+
+    // intenta autoplay (en muted)
+    bgMusic.play().catch(() => { /* ok */ });
+
+    function enableSoundNow() {
+      if (soundEnabled) return;
+      soundEnabled = true;
+
+      bgMusic.muted = false;
+      bgMusic.volume = 0.25;
+
+      // por si el navegador pausó el autoplay
+      bgMusic.play().catch(() => { /* si falla, ya habrá otro toque */ });
+
+      soundGate.style.display = "none";
+    }
+
+    // Un toque en cualquier parte habilita el sonido
+    window.addEventListener("pointerdown", enableSoundNow, { once: true });
+
+    // ================== Fondo ADRIAN flotante ==================
+    const namesWrap = document.getElementById("names");
+    function spawnNames({ count = 18, text = "ADRIAN" } = {}) {
+      namesWrap.innerHTML = "";
+      const w = window.innerWidth;
+      for (let i = 0; i < count; i++) {
+        const el = document.createElement("div");
+        el.className = "nameFloat";
+        el.textContent = text;
+
+        const left = Math.random() * w;
+        const size = 22 + Math.random() * 34;
+        const duration = 10 + Math.random() * 16;
+        const delay = Math.random() * 10;
+
+        el.style.left = left + "px";
+        el.style.bottom = (-40 - Math.random() * 240) + "px";
+        el.style.fontSize = size + "px";
+        el.style.animationDuration = duration + "s";
+        el.style.animationDelay = delay + "s";
+
+        const op = 0.07 + Math.random() * 0.08;
+        el.style.opacity = op.toFixed(2);
+
+        namesWrap.appendChild(el);
+      }
+    }
+
+    // ================== Corazones flotantes ==================
+    const heartsWrap = document.getElementById("hearts");
+    function spawnHearts(n = 26) {
+      heartsWrap.innerHTML = "";
+      const w = window.innerWidth;
+      for (let i = 0; i < n; i++) {
+        const h = document.createElement("div");
+        h.className = "heart";
+
+        const left = Math.random() * w;
+        const size = 10 + Math.random() * 18;
+        const duration = 6 + Math.random() * 10;
+        const delay = Math.random() * 6;
+        const hueShift = (Math.random() * 18) - 9;
+
+        h.style.left = left + "px";
+        h.style.bottom = (-20 - Math.random() * 200) + "px";
+        h.style.width = size + "px";
+        h.style.height = size + "px";
+        h.style.animationDuration = duration + "s";
+        h.style.animationDelay = delay + "s";
+        h.style.filter = `drop-shadow(0 8px 10px rgba(255, 77, 141, 0.25)) hue-rotate(${hueShift}deg)`;
+        h.style.transform = `rotate(45deg) scale(${size / 18})`;
+
+        heartsWrap.appendChild(h);
+      }
+    }
+
+    // ================== Canvas: fuegos artificiales ==================
+    const canvas = document.getElementById("fx");
+    const ctx = canvas.getContext("2d");
+
+    function resize() {
+      const dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor(window.innerHeight * dpr);
+      canvas.style.width = window.innerWidth + "px";
+      canvas.style.height = window.innerHeight + "px";
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    let isMagic = false;
+    window.addEventListener("resize", () => {
+      resize();
+      spawnHearts(isMagic ? 40 : 26);
+      spawnNames({ count: isMagic ? 28 : 18, text: "ADRIAN" });
+    });
+
+    resize();
+
+    const particles = [];
+    const rand = (min, max) => min + Math.random() * (max - min);
+
+    function firework(x, y) {
+      const count = Math.floor(rand(60, 110));
+      const baseHue = rand(320, 35);
+      for (let i = 0; i < count; i++) {
+        const angle = rand(0, Math.PI * 2);
+        const speed = rand(1.2, 5.2);
+        particles.push({
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: rand(45, 90),
+          ttl: 0,
+          size: rand(1.2, 2.8),
+          hue: (baseHue + rand(-25, 25) + 360) % 360,
+          spark: Math.random() < 0.10
+        });
+      }
+      heartBurst(x, y);
+    }
+
+    function heartBurst(x, y) {
+      const points = 70;
+      const scale = rand(7, 12);
+      const hue = rand(330, 20);
+      for (let i = 0; i < points; i++) {
+        const t = (i / points) * Math.PI * 2;
+        const hx = 16 * Math.pow(Math.sin(t), 3);
+        const hy = -(13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t));
+        const vx = (hx / 16) * scale * rand(0.9, 1.3);
+        const vy = (hy / 16) * scale * rand(0.9, 1.3);
+        particles.push({
+          x, y,
+          vx, vy,
+          life: rand(55, 95),
+          ttl: 0,
+          size: rand(1.2, 2.4),
+          hue: (hue + rand(-14, 14) + 360) % 360,
+          spark: false
+        });
+      }
+    }
+
+    let fade = 0.16;
+    function step() {
+      ctx.fillStyle = `rgba(0,0,0,${fade})`;
+      ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.ttl++;
+        const t = p.ttl / p.life;
+
+        p.vx *= isMagic ? 0.992 : 0.985;
+        p.vy *= isMagic ? 0.992 : 0.985;
+        p.vy += isMagic ? 0.022 : 0.03;
+
+        p.x += p.vx;
+        p.y += p.vy;
+
+        const alpha = Math.max(0, 1 - t);
+
+        ctx.beginPath();
+        ctx.fillStyle = `hsla(${p.hue}, 100%, ${isMagic ? 76 : 70}%, ${alpha})`;
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (p.spark && Math.random() < 0.25) {
+          ctx.fillStyle = `hsla(${p.hue}, 100%, 88%, ${alpha * 0.9})`;
+          ctx.fillRect(p.x + rand(-1,1), p.y + rand(-1,1), 1.5, 1.5);
+        }
+
+        if (p.ttl >= p.life) particles.splice(i, 1);
+      }
+
+      requestAnimationFrame(step);
+    }
+    step();
+
+    window.addEventListener("pointerdown", (e) => {
+      firework(e.clientX, e.clientY);
+    });
+
+    // ================== Botones ==================
+    document.getElementById("boomBtn").addEventListener("click", () => {
+      const w = window.innerWidth, h = window.innerHeight;
+      const rounds = isMagic ? 7 : 5;
+      for (let i = 0; i < rounds; i++) {
+        firework(rand(w * 0.18, w * 0.82), rand(h * 0.18, h * 0.58));
+      }
+      spawnHearts(isMagic ? 55 : 42);
+      setTimeout(() => spawnHearts(isMagic ? 40 : 26), 2200);
+    });
+
+    // Carta secreta
+    const overlay = document.getElementById("overlay");
+    const letterBox = document.getElementById("letter");
+    const closeBtn = document.getElementById("closeBtn");
+
+    const letterText =
+`AMOR,
+
+No sé cómo explicarlo sin quedarme corta…
+no soy de muchas palabras ni la más expresiva,
+pero desde que estás, todo se siente más bonito.
+
+Me encanta tu manera de mostrarme amor,
+tu manera de estar,
+y cómo haces que hasta lo simple se vuelva especial.
+
+Gracias por todos los momentos lindos que hemos compartido.
+Te quiero.
+
+Con amor,
+Lizeth <3`;
+
+    let typingTimer = null;
+    function typeLetter(text) {
+      clearInterval(typingTimer);
+      letterBox.textContent = "";
+      let i = 0;
+      const cursor = document.createElement("span");
+      cursor.className = "cursor";
+
+      typingTimer = setInterval(() => {
+        i++;
+        letterBox.textContent = text.slice(0, i);
+        if (!letterBox.contains(cursor)) letterBox.appendChild(cursor);
+
+        if (i >= text.length) {
+          clearInterval(typingTimer);
+          cursor.remove();
+        }
+      }, isMagic ? 18 : 24);
+    }
+
+    document.getElementById("letterBtn").addEventListener("click", () => {
+      overlay.classList.add("show");
+      typeLetter(letterText);
+      const w = window.innerWidth, h = window.innerHeight;
+      firework(w * 0.35, h * 0.38);
+      firework(w * 0.65, h * 0.40);
+    });
+
+    function closeLetter() {
+      overlay.classList.remove("show");
+      clearInterval(typingTimer);
+    }
+    closeBtn.addEventListener("click", closeLetter);
+    overlay.addEventListener("click", (e) => { if (e.target === overlay) closeLetter(); });
+
+    // Modo mágico (tu show)
+    document.getElementById("magicBtn").addEventListener("click", () => {
+      const card = document.getElementById("mainCard");
+      card.style.transition = "opacity 1s ease, transform 1s ease";
+      card.style.opacity = "0";
+      card.style.transform = "translate(-50%, -50%) scale(0.9)";
+
+      setTimeout(() => {
+        card.style.display = "none";
+        startMagicShow();
+      }, 1000);
+    });
+
+    // Inicio
+    spawnNames({ count: 18, text: "ADRIAN" });
+    spawnHearts(26);
+
+    setTimeout(() => {
+      const w = window.innerWidth, h = window.innerHeight;
+      firework(w * 0.35, h * 0.40);
+      firework(w * 0.65, h * 0.42);
+    }, 650);
+
+    function startMagicShow() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+
+      document.body.style.background =
+        "radial-gradient(1200px 800px at 50% 35%, #3a1a7a 0%, #0d071f 45%, #000 100%)";
+
+      const magicText = document.createElement("div");
+      magicText.textContent = "ADRIAN";
+      magicText.style.position = "fixed";
+      magicText.style.top = "50%";
+      magicText.style.left = "50%";
+      magicText.style.transform = "translate(-50%, -50%) scale(0.5)";
+      magicText.style.fontSize = "10vw";
+      magicText.style.fontWeight = "900";
+      magicText.style.letterSpacing = "0.3em";
+      magicText.style.color = "rgba(255,255,255,0.12)";
+      magicText.style.textShadow = "0 0 40px rgba(255,105,180,0.8)";
+      magicText.style.zIndex = "15";
+      magicText.style.opacity = "0";
+      magicText.style.transition = "all 2s ease";
+
+      document.body.appendChild(magicText);
+
+      setTimeout(() => {
+        magicText.style.opacity = "1";
+        magicText.style.transform = "translate(-50%, -50%) scale(1)";
+      }, 200);
+
+      for (let i = 0; i < 8; i++) {
+        setTimeout(() => {
+          firework(
+            w * (0.2 + Math.random() * 0.6),
+            h * (0.3 + Math.random() * 0.4)
+          );
+        }, i * 400);
+      }
+
+      spawnHearts(60);
+
+      setTimeout(() => {
+        firework(w / 2, h / 2);
+      }, 3500);
+
+      setTimeout(() => {
+        magicText.style.opacity = "0";
+        document.body.removeChild(magicText);
+
+        const card = document.getElementById("mainCard");
+        card.style.display = "block";
+
+        setTimeout(() => {
+          card.style.opacity = "1";
+          card.style.transform = "translate(-50%, -50%) scale(1)";
+        }, 100);
+      }, 8000);
+    }
+  </script>
+</body>
+</html>
